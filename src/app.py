@@ -113,6 +113,9 @@ with tab2:
 with tab3:
     st.header("📊 分析結果")
     if st.session_state.bom:
+        # 日本語フォントの設定（Windows用）
+        plt.rcParams['font.family'] = 'MS Gothic'
+        
         df = pd.DataFrame(st.session_state.bom)
         df['impact'] = df['quantity'] * df['gwp100']
         
@@ -121,18 +124,24 @@ with tab3:
         with col1:
             st.subheader("フェーズ別内訳")
             stage_summary = df.groupby('stage')['impact'].sum()
-            fig, ax = plt.subplots()
-            stage_summary.plot(kind='pie', autopct='%1.1f%%', ax=ax)
-            ax.set_ylabel('')
-            st.pyplot(fig)
+            if stage_summary.sum() != 0:
+                fig, ax = plt.subplots()
+                stage_summary.plot(kind='pie', autopct='%1.1f%%', ax=ax)
+                ax.set_ylabel('')
+                st.pyplot(fig)
+            else:
+                st.warning("インパクトの合計が0のため、円グラフを表示できません")
             
         with col2:
             st.subheader("上位ホットスポット")
             top_items = df.sort_values('impact', ascending=False).head(10)
-            fig, ax = plt.subplots()
-            top_items.plot(kind='barh', x='name', y='impact', ax=ax)
-            ax.invert_yaxis()
-            st.pyplot(fig)
+            if not top_items.empty and top_items['impact'].sum() != 0:
+                fig, ax = plt.subplots()
+                top_items.plot(kind='barh', x='name', y='impact', ax=ax)
+                ax.invert_yaxis()
+                st.pyplot(fig)
+            else:
+                st.warning("データがないか、インパクトが0です")
     else:
         st.info("データがありません")
 
