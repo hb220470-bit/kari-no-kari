@@ -41,14 +41,18 @@ with tab1:
     if search_query:
         results = st.session_state.db.search(search_query)
         if not results.empty:
-            selection = st.selectbox("検索結果から選択", results['name'].tolist())
-            factor_info = st.session_state.model.get_factor_info(selection)
-            
-            with col2:
-                qty = st.number_input(f"数量 ({factor_info['unit']})", min_value=0.0, value=1.0, step=0.1)
-            with col3:
-                stage = st.selectbox("フェーズ", ["素材調達", "製造", "輸送", "使用", "廃棄・リサイクル"])
-                if st.button("BOMに追加"):
+            with st.form("add_item_form", clear_on_submit=False):
+                selection = st.selectbox("検索結果から選択", results['name'].tolist())
+                factor_info = st.session_state.model.get_factor_info(selection)
+                
+                c1, c2 = st.columns(2)
+                with c1:
+                    qty = st.number_input(f"数量 ({factor_info['unit']})", min_value=0.0, value=1.0, step=0.1)
+                with c2:
+                    stage = st.selectbox("フェーズ", ["素材調達", "製造", "輸送", "使用", "廃棄・リサイクル"])
+                
+                submit = st.form_submit_button("BOMに追加")
+                if submit:
                     st.session_state.bom.append({
                         'name': selection,
                         'quantity': qty,
@@ -57,6 +61,7 @@ with tab1:
                         'stage': stage
                     })
                     st.success(f"{selection} を追加しました")
+                    st.rerun()
         else:
             st.warning("該当するアイテムが見つかりません")
 
